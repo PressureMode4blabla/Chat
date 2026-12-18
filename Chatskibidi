@@ -1,0 +1,253 @@
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local TextChatService = game:GetService("TextChatService")
+local TweenService = game:GetService("TweenService")
+
+local SERVER = "https://hc-sync.onrender.com"
+local LP = Players.LocalPlayer
+local req = request or http_request or (syn and syn.request) or (http and http.request)
+
+local env = getgenv()
+if env.HCChatGui then env.HCChatGui:Destroy() end
+
+local CYAN = Color3.fromRGB(0, 220, 255)
+local DARK = Color3.fromRGB(12, 18, 24)
+local PANEL = Color3.fromRGB(18, 27, 35)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "HCChat"
+gui.ResetOnSpawn = false
+gui.Parent = gethui and gethui() or LP:WaitForChild("PlayerGui")
+env.HCChatGui = gui
+
+local function make(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do
+		o[k] = v
+	end
+	o.Parent = parent
+
+	if o:IsA("GuiObject") then
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 7)
+		corner.Parent = o
+	end
+
+	return o
+end
+
+local function stroke(object, color, thickness)
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Thickness = thickness or 1
+	s.Transparency = 0.2
+	s.Parent = object
+	return s
+end
+
+local function tween(object, properties, duration)
+	TweenService:Create(
+		object,
+		TweenInfo.new(duration or 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		properties
+	):Play()
+end
+
+local function button(text, size, pos, color, parent)
+	return make("TextButton", {
+		Text = text,
+		Size = size,
+		Position = pos,
+		BackgroundColor3 = color,
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		AutoButtonColor = false
+	}, parent)
+end
+
+local openBtn = make("ImageButton", {
+	Size = UDim2.fromOffset(42, 42),
+	Position = UDim2.new(1, -52, 0.5, -21),
+	BackgroundColor3 = DARK,
+	Image = "rbxassetid://14376097365",
+	ScaleType = Enum.ScaleType.Fit,
+	AutoButtonColor = false
+}, gui)
+
+stroke(openBtn, CYAN, 1.5)
+
+local panel = make("Frame", {
+	Visible = false,
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -60, 0.5, 0),
+	Size = UDim2.fromOffset(280, 175),
+	BackgroundColor3 = DARK,
+	BorderSizePixel = 0
+}, gui)
+
+stroke(panel, CYAN, 1.3)
+
+local header = make("Frame", {
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.new(1, 0, 0, 32),
+	BackgroundColor3 = PANEL,
+	BorderSizePixel = 0
+}, panel)
+
+local title = make("TextLabel", {
+	Position = UDim2.fromOffset(10, 0),
+	Size = UDim2.new(1, -55, 1, 0),
+	BackgroundTransparency = 1,
+	Text = "Chat Skibidi",
+	TextColor3 = CYAN,
+	Font = Enum.Font.GothamBold,
+	TextSize = 12,
+	TextXAlignment = Enum.TextXAlignment.Left
+}, header)
+
+local closeBtn = button(
+	"—",
+	UDim2.fromOffset(30, 25),
+	UDim2.new(1, -35, 0, 3),
+	Color3.fromRGB(25, 45, 55),
+	header
+)
+
+closeBtn.TextColor3 = CYAN
+
+local box = make("TextBox", {
+	Position = UDim2.fromOffset(9, 41),
+	Size = UDim2.new(1, -18, 1, -93),
+	BackgroundColor3 = Color3.fromRGB(230, 240, 245),
+	TextColor3 = Color3.fromRGB(10, 20, 25),
+	Text = "",
+	PlaceholderText = "Enter message...",
+	PlaceholderColor3 = Color3.fromRGB(100, 120, 130),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextWrapped = true,
+	ClearTextOnFocus = false,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top
+}, panel)
+
+local boxPadding = Instance.new("UIPadding")
+boxPadding.PaddingTop = UDim.new(0, 7)
+boxPadding.PaddingLeft = UDim.new(0, 7)
+boxPadding.Parent = box
+
+local sendBtn = button(
+	"Gửi",
+	UDim2.new(0.5, -13, 0, 35),
+	UDim2.new(0, 9, 1, -43),
+	Color3.fromRGB(0, 115, 140),
+	panel
+)
+
+local muteBtn = button(
+	"Nhận",
+	UDim2.new(0.5, -13, 0, 35),
+	UDim2.new(0.5, 4, 1, -43),
+	Color3.fromRGB(25, 45, 55),
+	panel
+)
+
+stroke(sendBtn, CYAN, 0.8)
+stroke(muteBtn, CYAN, 0.8)
+
+local function addHover(btn, normal, hover)
+	btn.MouseEnter:Connect(function()
+		tween(btn, {BackgroundColor3 = hover}, 0.15)
+	end)
+
+	btn.MouseLeave:Connect(function()
+		tween(btn, {BackgroundColor3 = normal}, 0.15)
+	end)
+end
+
+addHover(openBtn, DARK, Color3.fromRGB(20, 65, 80))
+addHover(sendBtn, Color3.fromRGB(0, 115, 140), Color3.fromRGB(0, 175, 200))
+addHover(muteBtn, Color3.fromRGB(25, 45, 55), Color3.fromRGB(30, 80, 95))
+
+local function escape(s)
+	return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
+
+local function show(msg)
+	local channel = TextChatService:WaitForChild("TextChannels"):WaitForChild("RBXGeneral")
+	channel:DisplaySystemMessage("<font color='#ffffff'>" .. msg .. "</font>")
+end
+
+local muted = false
+
+openBtn.Activated:Connect(function()
+	panel.Visible = not panel.Visible
+end)
+
+closeBtn.Activated:Connect(function()
+	panel.Visible = false
+end)
+
+muteBtn.Activated:Connect(function()
+	muted = not muted
+	muteBtn.Text = muted and "Đéo nhận" or "Nhận"
+	muteBtn.BackgroundColor3 = muted
+		and Color3.fromRGB(75, 35, 40)
+		or Color3.fromRGB(25, 45, 55)
+end)
+
+sendBtn.Activated:Connect(function()
+	local text = box.Text:gsub("[\r\n]+", " ")
+	if not text:match("%S") then return end
+
+	local ok, res = pcall(req, {
+		Url = SERVER .. "/chat/send",
+		Method = "POST",
+		Headers = {["Content-Type"] = "application/json"},
+		Body = HttpService:JSONEncode({
+			jobId = game.JobId,
+			username = LP.Name,
+			text = text
+		})
+	})
+
+	if ok and res.StatusCode == 200 then
+		box.Text = ""
+		panel.Visible = false
+	else
+
+	end
+end)
+
+task.spawn(function()
+	local since = 0
+
+	while gui.Parent do
+		local ok, data = pcall(function()
+			local res = req({
+				Method = "GET",
+				Url = SERVER .. "/chat/poll?jobId="
+					.. HttpService:UrlEncode(game.JobId)
+					.. "&since="
+					.. string.format("%.0f", since)
+			})
+
+			assert(res.StatusCode == 200)
+			return HttpService:JSONDecode(res.Body)
+		end)
+
+		if ok then
+			since = data.last
+
+			for _, m in ipairs(data.messages) do
+				if not muted then
+					show("[" .. escape(m.username) .. "]: " .. escape(m.text))
+				end
+			end
+		end
+
+		task.wait(0.5)
+	end
+end)
